@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>작물보호제 혼용정보</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --surface: #ffffff;
+    --surface2: #eef1f4;
+    --border: #d8dde4;
+    --accent: #2c9e4b;
+    --accent2: #2a7de1;
+    --warn: #e05a3a;
+    --text: #1a2230;
+    --text-muted: #6b7a90;
+    --fungicide: #2a7de1;
+    --insecticide: #d94f2d;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(244, 246, 248, 0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), #2ea043);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .header-text h1 {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .header-text p {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* Search */
+  .search-wrap {
+    position: relative;
+  }
+
+  .search-wrap svg {
+    position: absolute;
+    left: 12px; top: 50%;
+    transform: translateY(-50%);
+    width: 16px; height: 16px;
+    color: var(--text-muted);
+  }
+
+  #searchInput {
+    width: 100%;
+    padding: 10px 12px 10px 38px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'Noto Sans KR', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  #searchInput:focus {
+    border-color: var(--accent2);
+  }
+
+  #searchInput::placeholder { color: var(--text-muted); }
+
+  /* Filter bar */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+
+  .filter-btn {
+    white-space: nowrap;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-family: 'Noto Sans KR', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .filter-btn.active {
+    background: var(--surface2);
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  .filter-btn.fungicide.active {
+    border-color: var(--fungicide);
+    color: var(--fungicide);
+  }
+
+  .filter-btn.insecticide.active {
+    border-color: var(--insecticide);
+    color: var(--insecticide);
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    padding: 10px 20px;
+    font-size: 12px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stats-bar span {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* Card list */
+  .card-list {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .pesticide-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+  }
+
+  .pesticide-card:active {
+    transform: scale(0.99);
+  }
+
+  .pesticide-card.expanded {
+    border-color: var(--accent2);
+  }
+
+  .card-header {
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    user-select: none;
+  }
+
+  .product-name {
+    font-size: 16px;
+    font-weight: 700;
+    flex: 1;
+  }
+
+  .badge-group {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+
+  .badge.fungicide {
+    background: rgba(42, 125, 225, 0.1);
+    color: var(--fungicide);
+    border: 1px solid rgba(42, 125, 225, 0.3);
+  }
+
+  .badge.insecticide {
+    background: rgba(217, 79, 45, 0.1);
+    color: var(--insecticide);
+    border: 1px solid rgba(217, 79, 45, 0.3);
+  }
+
+  .chevron {
+    width: 20px; height: 20px;
+    color: var(--text-muted);
+    transition: transform 0.25s;
+    flex-shrink: 0;
+  }
+
+  .pesticide-card.expanded .chevron {
+    transform: rotate(180deg);
+  }
+
+  .card-body {
+    display: none;
+    padding: 0 16px 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .pesticide-card.expanded .card-body {
+    display: block;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 12px 0 8px;
+  }
+
+  .section-label.fungicide { color: var(--fungicide); }
+  .section-label.insecticide { color: var(--insecticide); }
+
+  .mix-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mix-tag {
+    padding: 5px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--text);
+    transition: background 0.15s;
+  }
+
+  .mix-tag.highlight {
+    background: rgba(63, 185, 80, 0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 12px 0 0;
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state h3 { font-size: 16px; margin-bottom: 6px; color: var(--text); }
+  .empty-state p { font-size: 13px; }
+
+  /* Notice */
+  .notice {
+    margin: 16px 16px 0;
+    padding: 12px 14px;
+    background: rgba(217, 79, 45, 0.06);
+    border: 1px solid rgba(217, 79, 45, 0.2);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .notice-icon { font-size: 14px; flex-shrink: 0; }
+
+  /* Footer */
+  footer {
+    padding: 24px 20px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .pesticide-card {
+    animation: fadeIn 0.2s ease both;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="logo-icon">🌿</div>
+    <div class="header-text">
+      <h1>작물보호제 혼용정보</h1>
+
+    </div>
+  </div>
+  <div class="search-wrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input id="searchInput" type="search" placeholder="상표명 또는 혼용 약제명 검색..." autocomplete="off">
+  </div>
+</header>
+
+<div class="filter-bar">
+  <button class="filter-btn active" data-filter="all">전체</button>
+  <button class="filter-btn fungicide" data-filter="fungicide">살균제만</button>
+  <button class="filter-btn insecticide" data-filter="insecticide">살충제만</button>
+</div>
+
+<div class="stats-bar" id="statsBar">
+  전체 <span id="countDisplay">0</span>개 약제 표시 중
+</div>
+
+<div class="notice">
+  <span class="notice-icon">⚠️</span>
+  <span>혼용 가능 약제 목록이며, 실제 사용 전 반드시 전문가 상담 및 라벨 확인이 필요합니다. 오탈자가 있을 수 있습니다.</span>
+</div>
+
+<div class="card-list" id="cardList"></div>
+
+<footer>작물보호제 혼용정보 v1.0</footer>
+
+<script>
+const DATA = [
+  {
+    name: "아로빈",
+    fungicide: ["시스텐엠(수)","실바코(수)","싱그롱(액상)","포리옥신(수)","해비치(입상)"],
+    insecticide: ["버타맥(유)","볼리암타고(액상)","앰풀리고(액상)","가이던스(입상)","스토네트(수용입)","아크라마이트(액상)","아타라(입상)","매치(유)","가네마이트(액상)","시나위(수)","지존(액상)","카스메이드(분액)","코니도(수)","페로팔(수)","알타코아(입상)","송골매(수)","라이몬(액상)","바이킹(수)","파워샷(액상)","주움(액상)","태클(액상)","오마이트(수)"]
+  },
+  {
+    name: "카브리오에이(입상)",
+    fungicide: ["영일가벤다(수)","델란(입상)","로브랄(수)","아리만코지(수)","베노밀(수)","벨쿠트(수)","보람(수)","비엑스알(수)","비타타놀(수)","빈나리(수)","삼진왕(미탁)","새론(수)","스트로비(액상)","시스텐엠(수)","실바코(수)","아미스타(수)","영일바이오(수)","영일탑(액)","우람(액상)","아리지오판(수)","차세대(수)","캡탄(수)","타로닐(수)","트리후민(수)","판타지스타(입상)","페나리몰(유)","포리옥신(수)","풀펫(수)","프루겐(수)","한아름(수)","해비치(입상)","헥사코나졸(액상)","후론사이드(수)"],
+    insecticide: ["가네마이트(액상)","강타자(유)","골드원(액상)","나코(수)","노몰트(액상)","다니톨(유)","데시스(유)","델타린(유)","디밀린(수)","만장일치(수)","매리트(수)","모스피란(수)","밀베노크(유)","보라매(액상)","빅카드(액상)","살비왕(액상)","세베로(유)","색규어(액상)","싱글(유)","아리그로포(수)","아리이미다(수)","아리피레스(유)","아타라(입상)","알시스틴(수)","알파스린(유)","영일바이티(수)","오마이트(수)","옥타브(유현)","적시타(유)","주령(수)","주움(액상)","청실홍실(수)","청실홍실(미탁)","카스케이드(분액)","칼립소(액상)","타스타(수)","태클(액상)","파밥탄(유)","팔콘(수)","팬텀(입상)","페로팔(수)","피라니카(유)","호리마트(수)","후러니(수)","맬릇플러스(액상)","오마이트(유)","신기총(액상)","선캡(액상)","비락탄(액상)"]
+  },
+  {
+    name: "카다스(액상)",
+    fungicide: ["경탄(액상)","네오보로도(수)","단단(액상)","델란(입상)","마가내(액상)","매카니(입상)","벨쿠트(액)","벨리스플러스(입상)","살림꾼(액상)","삼진왕(미탁)","스트로비(액상)","시스텐엄(수)","푸르겐(수)","싱그롱(액상)","프린트(입상)","차세대(수)","카브리오에이(입상)","캡탄(수)","트리후민(수)","에이플(액상)","후론사이드(수)","썬업(수)"],
+    insecticide: ["가네마이트(액상)","디밀린(수)","만장일치(수)","모스피란(수)","밀베노크(유)","빅카드(액상)","세티스(입상)","색규어(액상)","송골매(수)","쇼코(액상)","술탄(액)","스튜어드골드(입상)","시나위(수)","아크라마이트(입상)","알타코아(입상)","애니총(액상)","옥타브(유현)","적시타(유)","주움(액상)","지존(액상)","카스케이드(분액)","칼립소(액상)","코니도(액상)","타스타(유)","태클(액상)","세배로(수)","파밥탄(유)","파워샷(액상)","팬텀(입상)","피레스(유)","흑명탄(수)"]
+  },
+  {
+    name: "트리후민(수화제)",
+    fungicide: ["영일가벤다(수)","군타임(수)","델란(수)","델란티(수)","동부포리옥신(수)","로브랄(수)","벨쿠트(수)","시스텐(수)","시스텐엠(수)","신바람(수)","실바코(수)","아리지오판(수)","영일만코지(수)","영일바이오(수)","영일타로닐(수)","옥시동(수)","참조네(수)","프린트(액상)","헥사코나졸(액상)","후론사이드(수)","스텔스(액상)","파리사드(액상)","베노밀골드(수)","나티보(액상)","로브랄(액상)","안트리콜(수)","영일캡탄(수)","트리오(수)","티디폰골드(수)","호마이(수)","홀펫(수)","치프너(액상)"],
+    insecticide: ["노몰트(액상)","데시스(유)","디밀린(수)","매리트(수)","모스피란(수)","보라매(액상)","봄(수)","사란(수)","사란(액상)","살비왕(액상)","세빈(수)","색규어(액상)","스미사이던(유)","스미치온(수)","스타티(수)","시나위(수)","아리그로포(수)","아리피레스(유)","알파스린(유)","오마이트(수)","적시타(유)","주령(유)","진굴탄(유)","청실홍실(수)","칼립소(액상)","코니도(액상)","키스톤(유)","타스타(수)","테디온(유)","토쿠치온(수)","트레본(수)","파단(수용)","파라치온(유)","포충탄(유)","피라니카(수)","피라니카(유)","한버네(수)","호리마트(액)","후러니(수)","피리모(수)","신기록(수)","승부수(수)","씨트라존(유)","신기총(액상)","선캡(액상)","햇소(액상)","비락탄(액상)"]
+  },
+  {
+    name: "델란(수화제)",
+    fungicide: ["금모리(액상)","스포르곤(수)","썬업(입상)","푸지매(수)","프로키온(액상)","삼공헥사쥴(액상)","황용옹(액상)","로브랄(수)","베노밀(수)","베푸란(액)","보가드(입상)","비온엠(수)","빈나리(수)","살림꾼(액상)","시스텐엠(수)","안트라콜(수)","유닉스(입상)","롬신엠(수)","트리후민(수)","포리옥신(수)","프린트(액상)","후론사이드(수)"],
+    insecticide: ["에스지몰루밍(액상)","빅카드(액상)","빅스톤(입상)","애니총(액상)","천하평정(수)","총모리(수)","화스탁(유)","노몰트(액상)","데시스(유)","모스피란(수)","바이린(유)","색규어(액상)","스미사이던(유)","스미치온(수)","아테류(유)","적시타(유)","주령(수)","카스케이드(분액)","코니도(수)","타스타(수)","팜미치온(수)","모벤토(액상)","살비왕(액상)","팔콘(수)","팬텀(입상)","페로팔(수)","피라니카(유)"]
+  },
+  {
+    name: "해비치",
+    fungicide: ["포르투나(액상)","그랑프리(입상)","로브랄(수)","카스텔란(수)","탄드롬(수)","포커스(액상)"],
+    insecticide: ["수패리온(미탁)","길라자비(유)","마스터프로(수)","완봉(액상)","나도야(액상)","마크왕(미탁)","응원(분액)","세시미(수)","카스케이드(분액)","성보스카이(액상)","박사내(유)","화스탁(유)","데시스(유)","아시트(수)","주령(수)","주렁(유)","코니도(수)","테다온(유)","강탄(수)","싸이틴(수)","포스팜(유)","파프(유)","살비왕(액상)","그로포(수)"]
+  },
+  {
+    name: "살림꾼",
+    fungicide: ["군타임(수)","동방가벤다(수)","동방코지(수)","동방프로피(수)","디펜더(수)","리스팩트(입상)","리조렉스(수)","만능터(수)","베노밀(수)","베푸란(액)","와이드샷(입상)","월계수(액상)","잔잔(입상)","참조네(수)","해비치(입상)","나티보(액상)","다이센엠45(수)","다코닐(수)","델란(수)","맘모스(유탁)","비온엠(수)","삼공헥사쥴(액상)","삼진왕(미탁)","스트로비(액상)","시스텐엄(수)","실바코(수)","안트라콜(수)","아미스타(수)","카스텔란(수)","타로닐(수)","파리사드(액상)","포리옥신(수)","훼나리(수)"],
+    insecticide: ["다니톨(수)","똑소리(입수용)","바이오비트(수)","바이킹(수)","슈퍼볼(액상)","슈퍼펀치(액상)","스미사이던(수)","수미사이던(유)","스미치온(유)","스트레이트(입상)","신나고(액상)","알리세(입상)","오마이트(수)","유토피아(액상)","적시타(유)","주움(액상)","코사인(수)","파미치온(수)","파웟샷(액상)","파워샷골드(분액)","파라우스(유)","가네마이트(액상)","노몰트(액상)","데시스(유)","디밀린(수)","라이몬(액상)","만장일치(수)","명탐정(분액)","모스피란(수)","미믹(수)","밀베노크(유)","바로확(수)","볼리암-타고(액상)","선캡(액상)","색규어(액상)","송골매(수)","시나위(수)","아크라마이트(액상)","아타라(입상)","알타코아(입상)","애니총(액상)","올스타(유)","주렁(유)","지존(액상)","카스테이드(분액)","칼립소(액상)","코니도(수)","타스타(수)","트라본(수)","페로팔(수)","피라니카(유)","헤스터(분액)"]
+  },
+  {
+    name: "실바코",
+    fungicide: ["군사리(수)","다이센엠45(수)","다코닐(수)","델란(수)","동부캡탄(수)","파피드(액상)","머쿠리듀오(액상)","머큐리슈퍼(액상)","벨리스플러스(입상)","벨쿠트(수)","살림꾼(액상)","삼진왕(미탁)","스칼라(수)","스트로비(액상)","스포르곤(수)","시스텐엠(수)","싱그롱(액상)","아미스타(수)","안트라콜(수)","창조네(수)","카브리오에이(입상)","트리후민(수)","파리사드(액상)","프루겐(수)","프린트(액상)","확시란(수)","후론사이드(수)"],
+    insecticide: ["가네마이트(액상)","노몰트(액상)","다이밀린(수)","라이몬(액상)","만장일치(수)","모벤토(액상)","매리트(수)","모벤토스마트(액상)","모벤토에너지(액상)","모스피란(수)","미믹(수)","밀베노크(유)","바이고(액상)","빅카드(액상)","새마치(액상)","세티스(입상)","스튜어드골드(액상)","시나위(수)","시박토(수)","신기록-D(액상)","아크라마이트(액상)","아타라(입상)","알타코아(입상)","애니총(액상)","젬비도스피드(액상)","오마이트(수)","오베론(수)","홀스타(유)","지존(액상)","카스케이드(분액)","칼립소(액상)","케레스(유)","코니도(액상)","타스타(수)","파밥탄(유)","팔콘(수)","팬텀(입상)","페로팔(수)","피라니카(유)"]
+  },
+  {
+    name: "아리미소진",
+    fungicide: ["맘모스(유탁)","벤레이트(수)","보가드(입상)","아테미(액)","비온엠(수)","아미스타(수)","아로빈(액상)","유닉스(입상)","삼진왕(미탁)","실바코(수)","싱그롱(액상)","모리옥신(수)","살림꾼(액상)","델란(수)","벨리스플러스(입상)","스트로비(액상)","시스텐엠(수)","프린트(액상)","해비치(입상)","안트라콜(수)","베푸란(액상)","팡파레(액상)"],
+    insecticide: ["다이던스(입상)","매치(유)","볼리암타고(액상)","스토네트(입수용)","아크라마이트(액상)","아타라(입상)","앰풀리고(액상)","주령(유)","가네마이트(액상)","시나위(수)","데시스(유)","만장일치(수)","모스피란(수)","밀베노크(유이)","이피엔(유)","주움(액상)","지존(액상)","코니도(수)","모벤토(액상)","세티스(입상)","팡파레(액상)","트랜스폼(입상)","토리치(분액)","쇼크(액상)"]
+  },
+  {
+    name: "후론사이드",
+    fungicide: ["골고루(수)","다이센엠45(수)","등지칸(액상)","만데스(액상)","미리본(액상)","버티나(액상)","질주(유현)","팜한농베노밀(수)","호리쿠어(유)","경탄(액상)","나티보(액상)","단단(액상)","델란(수)","델란(액상)","바이칼(유탁)","벨리스(유현)","벨쿠트(수)","비온엠(수)","삼진왕(미탁)","스칼라(수)","스트로비(액상)","아미스타(수)","아테미(액)","유닉스(입상)","프린트(액상)"],
+    insecticide: ["검객(수)","궂원(액상)","귀공자(수)","노블레스(액상)","더스반(수)","돌직구(액상)","런너(액상)","레이서(액상)","리무진(컴현)","명타자(유탁)","무쇠팔(수)","바로확(수)","바로확(유현)","백만장자(액)","살비왕(액상)","선두플러스(입상)","세티스(입상)","색규어(액상)","송골매(수)","슈터(액상)","송승장구(액상)","알타코아(입상)","오신(수)","자칼(유현)","지존(액상)","첨병(유)","코니도(수)","코드원(액상)","트랜스폼(액상)","트레본(수)","포워드(액상)","피레탄(유)","히든키(입상)","히트런(입상)","가네마이트(액상)","노몰트(액상)","데시스(유)","로드(수)","매치(유)","메리트(수)","미믹(수)","빅카드(액상)","스토네트(입수용)","신기록(수)","아크라마이트(액상)","아타라(입상)","아타브론(액상)"]
+  },
+  {
+    name: "캡탄(팜한농)",
+    fungicide: ["골고루(수)","군사리(수)","다이센엠45(수)","등지칸(액상)","미리본(액상)","바이코(수)","적토마(수)","팜한농지오판(수)","팜한농포리옥신(수)","안트라콜(수)","파리사드(액상)","스타터(수)"],
+    insecticide: ["파리사드(액상)","돌직구(액상)","리무진(컴현)","무쇠팔(수)","백만장자(액)","살비왕(액상)","선두플러스(입상)","색규어(액상)","송골매(수)","스타터(수)","첨병(유)","코니도(수)","트레본(수)","포워드(액상)","히트런(입상)","데시스(유)","올스타(유)","테다온(유)"]
+  },
+  {
+    name: "베프란",
+    fungicide: ["디펜더(수)","리스팩트(입상)","살림꾼(액상)","와이다샷(입상)","월계수(액상)","일등탄(액상)","찬찬(입상)","참조네(수)","확시란(수)","델란(액상)","벨리스(유현)","보가드(입상)","삼진왕(미탁)","살바코(수)","아미스타(수)","에이플(입상)","카스텔란(수)","포리람(입상)","푸르겐(수)","프린트(액상)"],
+    insecticide: ["다니톨(수)","다니톨(유)","똑소리(입수용)","바이킹(수)","슈퍼펀치(액상)","스미사이던(수)","스미사이던(유)","스미치온(유)","수미치온(수)","스트레이트(입상)","신나고(액상)","신파마치온(수)","알리세(입상)","오마이트(수)","유토피아(액상)","적시타(유)","주움(액상)","파미치온(수)","파워샷골드(분액)","프라우스(유)","가네마이트(액상)","그로포(수)","노몰트(액상)","라이몬(액상)","만장일치(수)","매치(유)","바로확(수)","선캡(액상)","세티스(입상)","송골매(수)","쇼크(액상)","시나위(수)","신기록(수)","아크라마이트(액상)","아타라(입상)","아타코아(입상)","애니총(액상)","주령(유)","지존(액상)","칼립소(액상)","트라본(수)","화스탁(유)"]
+  },
+  {
+    name: "만코지(동방)",
+    fungicide: ["리스팩트(입상)","살림꾼(액상)","와이드샷(입상)","월계수(액상)","찬찬(입상)","참조네(수)","확시란(수)","프린트(액상)"],
+    insecticide: ["똑소리(입수용)","스미치온(수)","적시타(유)","주움(액상)","파워샷골드(분액)","가네마이트(액상)","밀베노크(유)","선캡(액상)","코니도(수)"]
+  }
+];
+
+let currentFilter = 'all';
+let currentSearch = '';
+
+function normalize(str) {
+  return str.replace(/\s+/g, '').toLowerCase();
+}
+
+function renderCards() {
+  const list = document.getElementById('cardList');
+  const query = normalize(currentSearch);
+  list.innerHTML = '';
+
+  let visibleCount = 0;
+
+  DATA.forEach((item, idx) => {
+    const nameMatch = query === '' || normalize(item.name).includes(query);
+    
+    // Check if search term matches any ingredient
+    const fungMix = item.fungicide.filter(t => normalize(t).includes(query));
+    const insMix = item.insecticide.filter(t => normalize(t).includes(query));
+    const mixMatch = query !== '' && (fungMix.length > 0 || insMix.length > 0);
+
+    const matchesSearch = query === '' || nameMatch || mixMatch;
+
+    // Apply type filter
+    const hasFung = item.fungicide.length > 0;
+    const hasIns = item.insecticide.length > 0;
+    if (currentFilter === 'fungicide' && !hasFung) return;
+    if (currentFilter === 'insecticide' && !hasIns) return;
+    if (!matchesSearch) return;
+
+    visibleCount++;
+
+    const card = document.createElement('div');
+    card.className = 'pesticide-card';
+    card.style.animationDelay = (visibleCount * 0.03) + 's';
+
+    // Auto-expand if search match in ingredients
+    if (mixMatch && query !== '') {
+      card.classList.add('expanded');
+    }
+
+    const badges = [];
+    if (hasFung) badges.push(`<span class="badge fungicide">살균제</span>`);
+    if (hasIns) badges.push(`<span class="badge insecticide">살충제</span>`);
+
+    const fTags = item.fungicide.map(t => {
+      const isHL = query !== '' && normalize(t).includes(query);
+      return `<span class="mix-tag ${isHL ? 'highlight' : ''}">${t}</span>`;
+    }).join('');
+
+    const iTags = item.insecticide.map(t => {
+      const isHL = query !== '' && normalize(t).includes(query);
+      return `<span class="mix-tag ${isHL ? 'highlight' : ''}">${t}</span>`;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="card-header">
+        <div class="product-name">${item.name}</div>
+        <div class="badge-group">${badges.join('')}</div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        ${hasFung ? `
+          <div class="section-label fungicide">🔵 살균제 혼용 가능 약제 (${item.fungicide.length}종)</div>
+          <div class="mix-tags">${fTags}</div>
+        ` : ''}
+        ${hasFung && hasIns ? '<div class="divider"></div>' : ''}
+        ${hasIns ? `
+          <div class="section-label insecticide">🔴 살충제 혼용 가능 약제 (${item.insecticide.length}종)</div>
+          <div class="mix-tags">${iTags}</div>
+        ` : ''}
+      </div>
+    `;
+
+    card.querySelector('.card-header').addEventListener('click', () => {
+      card.classList.toggle('expanded');
+    });
+
+    list.appendChild(card);
+  });
+
+  // Stats
+  document.getElementById('countDisplay').textContent = visibleCount;
+
+  if (visibleCount === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">🔍</div>
+        <h3>검색 결과가 없습니다</h3>
+        <p>"${currentSearch}" 에 해당하는 약제를 찾을 수 없습니다.</p>
+      </div>
+    `;
+  }
+}
+
+// Search
+document.getElementById('searchInput').addEventListener('input', e => {
+  currentSearch = e.target.value.trim();
+  renderCards();
+});
+
+// Filter
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    renderCards();
+  });
+});
+
+renderCards();
+</script>
+</body>
+</html>
